@@ -1,38 +1,49 @@
+# NOTE: during build gcl0 processes take >1.7GB RAM each, so be careful with -j and low memory
 # TODO:
-# - package tk-demos?
 # - package emacs-lisp files (if building with xemacs)
 #
 # Conditional build:
-%bcond_without	xemacs	# don't build/package emacs-lisp parts
+%bcond_with	sse2	# x86-32 SSE2 instructions for math
+%bcond_without	xemacs	# emacs-lisp parts
 #
+%ifarch pentium4
+%define	with_sse2
+%endif
 %define	tk_ver	8.5
 Summary:	GNU Common Lisp system
 Summary(pl.UTF-8):	System GNU Common Lisp
 Name:		gcl
-Version:	2.6.10
+Version:	2.7.1
 Release:	1
 License:	LGPL v2
 Group:		Development/Languages
-Source0:	http://ftp.gnu.org/gnu/gcl/%{name}-%{version}.tar.gz
-# Source0-md5:	7cb9c388e9e77696f4e27e7a1d118524
-Patch0:		%{name}-make.patch
-Patch1:		%{name}-info.patch
-Patch2:		%{name}-format.patch
+Source0:	https://ftp.gnu.org/gnu/gcl/%{name}-%{version}.tar.gz
+# Source0-md5:	e947f9e97302200c1e85f77ffe357b9b
+Patch0:		%{name}-info.patch
+Patch1:		%{name}-2.7.1-errata.patch
 URL:		http://www.gnu.org/software/gcl/
 BuildRequires:	autoconf >= 2.61
-BuildRequires:	automake
+BuildRequires:	automake >= 1:1.16
+# -std=gnu17
+BuildRequires:	gcc >= 6:7
 BuildRequires:	gmp-devel >= 4.0
+BuildRequires:	libtirpc-devel
 BuildRequires:	readline-devel
+BuildRequires:	tcl-devel >= %{tk_ver}
 BuildRequires:	texinfo
 BuildRequires:	tk-devel >= %{tk_ver}
 %{?with_xemacs:BuildRequires:	xemacs}
+BuildRequires:	xorg-lib-libX11-devel
+%if %{with sse2}
+Requires:	cpuinfo(sse2)
+%endif
 BuildRoot:	%{tmpdir}/%{name}-%{version}-root-%(id -u -n)
 
 %description
 The GNU Common Lisp system, based on KCL.
 
 %description -l pl.UTF-8
-System GNU Common Lisp, bazujący na KCL.
+System GNU Common Lisp, oparty na KCL.
 
 %package tk
 Summary:	Tcl/Tk bindings for GNU Common Lisp
@@ -47,58 +58,41 @@ Tcl/Tk bindings for GNU Common Lisp.
 Interfejs Tcl/Tk dla GNU Common Lisp.
 
 %prep
-%setup -q -n %{name}
+%setup -q
 %patch -P0 -p1
 %patch -P1 -p1
-%patch -P2 -p1
+
+%ifarch %{ix86}
+%if %{without sse2}
+%{__sed} -i -e 's/if ! add_arg_to_cflags -msse2 .*then/if true; then/' configure.ac
+%endif
+%endif
 
 %build
 %{__aclocal}
 %{__autoconf}
-cp -f /usr/share/automake/config.* .
-GCC="%{__cc}"; export GCC
+%{__autoheader}
+%{__automake}
 %configure \
 	%{?with_xemacs:EMACS=/usr/bin/xemacs} \
-	--enable-dynsysgmp \
-	--enable-notify=no
+	--enable-tclconfig=%{_prefix}/lib \
+	--enable-tcltk \
+	--enable-tkconfig=%{_prefix}/lib
 
-%{__make}
+%{__make} \
+	SHELL=bash
 
 %install
 rm -rf $RPM_BUILD_ROOT
-install -d $RPM_BUILD_ROOT{%{_infodir},%{_mandir}/man1}
 
-%{__make} install1 \
-	DESTDIR=$RPM_BUILD_ROOT \
-	INSTALL_LIB_DIR=%{_libdir}/gcl
+%{__make} install \
+	DESTDIR=$RPM_BUILD_ROOT
 
-mv -f $RPM_BUILD_ROOT%{_libdir}/gcl/info/* $RPM_BUILD_ROOT%{_infodir}
-rmdir $RPM_BUILD_ROOT%{_libdir}/gcl/info
+cp -p $RPM_BUILD_ROOT%{_bindir}/{gcl,gcl-tk}
+%{__sed} -i -e '/setq.*tk-library/d' $RPM_BUILD_ROOT%{_bindir}/gcl
 
-install man/man1/gcl.1 $RPM_BUILD_ROOT%{_mandir}/man1
-
-ln -sf %{_libdir}/gcl/unixport/saved_gcl $RPM_BUILD_ROOT%{_bindir}/gcl.exe
-
-cat <<EOF > $RPM_BUILD_ROOT%{_bindir}/gcl
-#!/bin/sh
-exec %{_libdir}/gcl/unixport/saved_gcl \
-	-dir %{_libdir}/gcl/unixport/ \
-	-libdir %{_libdir}/gcl/ \
-	-eval '(setq si::*allow-gzipped-file* t)' \
-	"$@"
-EOF
-
-cat <<EOF > $RPM_BUILD_ROOT%{_bindir}/gcl-tk
-#!/bin/sh
-exec %{_libdir}/gcl/unixport/saved_gcl \
-	-dir %{_libdir}/gcl/unixport/ \
-	-libdir %{_libdir}/gcl/ \
-	-eval '(setq si::*allow-gzipped-file* t)' \
-	-eval '(setq si::*tk-library* "/usr/lib/tk%{tk_ver}")' \
-	"$@"
-EOF
-
-%{__rm} -r $RPM_BUILD_ROOT%{_docdir}/{dwdoc*,gcl-si*,gcl-tk*}
+install -d $RPM_BUILD_ROOT%{_examplesdir}/%{name}-%{version}
+%{__mv} $RPM_BUILD_ROOT%{_docdir}/gcl/{gcl-tk,xgcl-2} $RPM_BUILD_ROOT%{_examplesdir}/%{name}-%{version}
 
 %clean
 rm -rf $RPM_BUILD_ROOT
@@ -117,33 +111,39 @@ rm -rf $RPM_BUILD_ROOT
 
 %files
 %defattr(644,root,root,755)
-%doc readme faq ChangeLog
+%doc ChangeLog README
 %attr(755,root,root) %{_bindir}/gcl
-%attr(755,root,root) %{_bindir}/gcl.exe
-%dir %{_libdir}/gcl
-%{_libdir}/gcl/clcs
-%{_libdir}/gcl/cmpnew
-%{_libdir}/gcl/h
-%{_libdir}/gcl/lsp
-%{_libdir}/gcl/pcl
-%{_libdir}/gcl/xgcl-2
-%dir %{_libdir}/gcl/unixport
-%attr(755,root,root) %{_libdir}/gcl/unixport/saved_gcl
-%{_libdir}/gcl/unixport/*.lsp
-%{_libdir}/gcl/unixport/gcl.script
+%dir %{_libdir}/gcl-%{version}
+%{_libdir}/gcl-%{version}/clcs
+%{_libdir}/gcl-%{version}/cmpnew
+%{_libdir}/gcl-%{version}/h
+%{_libdir}/gcl-%{version}/lsp
+%{_libdir}/gcl-%{version}/pcl
+%{_libdir}/gcl-%{version}/xgcl-2
+%dir %{_libdir}/gcl-%{version}/unixport
+%attr(755,root,root) %{_libdir}/gcl-%{version}/unixport/saved_ansi_gcl
+%attr(755,root,root) %{_libdir}/gcl-%{version}/unixport/saved_gcl
+%{_libdir}/gcl-%{version}/unixport/*.lsp
+%{_libdir}/gcl-%{version}/unixport/gcl.script
+%{_libdir}/gcl-%{version}/unixport/libboot.so
 # to -devel?
-%{_libdir}/gcl/unixport/libgcl.a
-%{_libdir}/gcl/unixport/libgclp.a
+%{_libdir}/gcl-%{version}/unixport/libansi_gcl.a
+%{_libdir}/gcl-%{version}/unixport/libgcl.a
+%dir %{_examplesdir}/%{name}-%{version}
+%{_examplesdir}/%{name}-%{version}/xgcl-2
+%{_infodir}/gcl.info*
+%{_infodir}/gcl-dwdoc.info*
 %{_infodir}/gcl-si.info*
 %{_mandir}/man1/gcl.1*
 
 %files tk
 %defattr(644,root,root,755)
 %attr(755,root,root) %{_bindir}/gcl-tk
-%dir %{_libdir}/gcl/gcl-tk
-%attr(755,root,root) %{_libdir}/gcl/gcl-tk/gcltkaux
-%attr(755,root,root) %{_libdir}/gcl/gcl-tk/gcltksrv
-%{_libdir}/gcl/gcl-tk/*.o
-%{_libdir}/gcl/gcl-tk/*.tcl
-%{_libdir}/gcl/gcl-tk/tk-package.lsp
+%dir %{_libdir}/gcl-%{version}/gcl-tk
+%attr(755,root,root) %{_libdir}/gcl-%{version}/gcl-tk/gcltkaux
+%attr(755,root,root) %{_libdir}/gcl-%{version}/gcl-tk/gcltksrv
+%{_libdir}/gcl-%{version}/gcl-tk/*.o
+%{_libdir}/gcl-%{version}/gcl-tk/*.tcl
+%{_libdir}/gcl-%{version}/gcl-tk/tk-package.lsp
+%{_examplesdir}/%{name}-%{version}/gcl-tk
 %{_infodir}/gcl-tk.info*

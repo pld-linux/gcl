@@ -1,28 +1,56 @@
---- gcl/info/gcl-si.texi.orig	2013-11-17 16:07:03.788056245 +0100
-+++ gcl/info/gcl-si.texi	2013-11-17 16:08:48.101385200 +0100
-@@ -18,9 +18,9 @@
+--- gcl-2.7.1/info/gcl.texi.orig	2025-10-18 10:13:16.708023082 +0200
++++ gcl-2.7.1/info/gcl.texi	2025-10-18 10:13:53.791155519 +0200
+@@ -13,9 +13,9 @@ for Common Lisp.
+ Copyright 1994 William F. Schelter
  
+ @format
+-INFO-DIR-SECTION GNU Common Lisp
++INFO-DIR-SECTION Programming Languages:
+ START-INFO-DIR-ENTRY
+-* gcl: (gcl.info). GNU Common Lisp Manual
++* gcl: (gcl).				GNU Common Lisp Manual
+ END-INFO-DIR-ENTRY
+ @end format
+ @end ifinfo
+--- gcl-2.7.1/info/gcl-dwdoc.texi.orig	2025-04-10 20:21:26.186034518 +0200
++++ gcl-2.7.1/info/gcl-dwdoc.texi	2025-10-18 10:14:20.061013203 +0200
+@@ -27,9 +27,9 @@ Copyright 08 Oct 92; 08 Oct 93; 16 Nov 9
+ Copyright 2024 Camm Maguire
  
- @setchapternewpage odd
--@dircategory GNU Common Lisp
-+@dircategory Programming Languages:
- @direntry 
+ @format
+-INFO-DIR-SECTION GNU Common Lisp
++INFO-DIR-SECTION Programming Languages:
+ START-INFO-DIR-ENTRY
+-* gcl-dwdoc: (gcl-dwdoc.info). GNU Common Lisp Dwdoc
++* gcl-dwdoc: (gcl-dwdoc).		GNU Common Lisp Dwdoc
+ END-INFO-DIR-ENTRY
+ @end format
+ @end ifinfo
+--- gcl-2.7.1/info/gcl-si.texi.orig	2025-04-10 20:21:26.186034518 +0200
++++ gcl-2.7.1/info/gcl-si.texi	2025-10-18 10:12:08.745057936 +0200
+@@ -26,9 +26,9 @@ Copyright 1994 William F. Schelter
+ Copyright 2024 Camm Maguire
+ 
+ @format
+-INFO-DIR-SECTION GNU Common Lisp
++INFO-DIR-SECTION Programming Languages:
+ START-INFO-DIR-ENTRY
 -* gcl-si: (gcl-si.info). GNU Common Lisp System Internals
 +* gcl-si: (gcl-si).			GNU Common Lisp System Internals
- @end direntry
+ END-INFO-DIR-ENTRY
+ @end format
+ @end ifinfo
+--- gcl-2.7.1/info/gcl-tk.texi.orig	2025-04-02 01:21:17.342525456 +0200
++++ gcl-2.7.1/info/gcl-tk.texi	2025-10-18 10:15:41.060574390 +0200
+@@ -15,9 +15,9 @@ This is a Texinfo GCL TK Manual
+ Copyright 1994 William F. Schelter
  
- @ifinfo
---- gcl/info/gcl-tk.texi.orig	2013-11-17 16:07:03.988056236 +0100
-+++ gcl/info/gcl-tk.texi	2013-11-17 16:09:21.064717150 +0100
-@@ -18,9 +18,9 @@
- 
- 
- @setchapternewpage odd
--@dircategory GNU Common Lisp
-+@dircategory Programming Languages:
- @direntry 
--* gcl-tk: (gcl-tk.info). GNU TK Manual
-+* gcl-tk: (gcl-tk).			GNU TK Manual
- @end direntry
- 
- @ifinfo
+ @format
+-INFO-DIR-SECTION GNU Common Lisp
++INFO-DIR-SECTION Programming Languages:
+ START-INFO-DIR-ENTRY
+-* gcl-tk: (gcl-tk.info). GNU Common Lisp Tk Manual
++* gcl-tk: (gcl-tk).			GNU Common Lisp Tk Manual
+ END-INFO-DIR-ENTRY
+ @end format
+ @end ifinfo
